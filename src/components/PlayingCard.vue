@@ -1,36 +1,40 @@
 <script setup>
+import { computed } from "vue";
+
 const props = defineProps({
   card: { type: Object, required: true },
   faceDown: { type: Boolean, default: false },
   selected: { type: Boolean, default: false },
 });
 
-const getSuitSymbol = (suit) => {
+const suitSymbol = computed(() => {
   const symbols = { H: "♥", D: "♦", C: "♣", S: "♠" };
-  return symbols[suit] || suit;
-};
+  return symbols[props.card.suit] || props.card.suit;
+});
 
-const getFaceCardImage = (rank) => {
+const faceCardImage = computed(() => {
   const imageMap = {
     J: "/Jack.webp",
     Q: "/Queen.webp",
     K: "/King.webp",
   };
-  return imageMap[rank] || "/Jack.webp";
-};
+  return imageMap[props.card.rank] || "/Jack.webp";
+});
 
-const isRedSuit = (suit) => ["H", "D"].includes(suit);
+const redSuit = computed(() => {
+  return ["H", "D"].includes(props.card.suit);
+});
 </script>
 
 <template>
   <div class="card" :class="{ 'face-down': faceDown, selected: selected }">
     <!-- Left upper corner -->
     <div class="left">
-      <div class="rank" :class="{ red: isRedSuit(card.suit) }">
+      <div class="rank" :class="{ red: redSuit }">
         {{ card.rank }}
       </div>
-      <div class="suit" :class="{ red: isRedSuit(card.suit) }">
-        {{ getSuitSymbol(card.suit) }}
+      <div class="suit" :class="{ red: redSuit }">
+        {{ suitSymbol }}
       </div>
     </div>
     <!-- Center -->
@@ -43,15 +47,15 @@ const isRedSuit = (suit) => ["H", "D"].includes(suit);
           )
         "
         class="large-suit"
-        :class="{ red: isRedSuit(card.suit) }"
+        :class="{ red: redSuit }"
       >
-        {{ getSuitSymbol(card.suit) }}
+        {{ suitSymbol }}
       </div>
 
       <!-- Face cards (J, Q, K) -->
       <img
         v-else
-        :src="getFaceCardImage(card.rank)"
+        :src="faceCardImage"
         :alt="`${card.rank} of ${card.suit}`"
         class="face-card-image"
       />
@@ -59,11 +63,11 @@ const isRedSuit = (suit) => ["H", "D"].includes(suit);
 
     <!-- Bottom right corner  -->
     <div class="right">
-      <div class="rank" :class="{ red: isRedSuit(card.suit) }">
+      <div class="rank" :class="{ red: redSuit }">
         {{ card.rank }}
       </div>
-      <div class="suit" :class="{ red: isRedSuit(card.suit) }">
-        {{ getSuitSymbol(card.suit) }}
+      <div class="suit" :class="{ red: redSuit }">
+        {{ suitSymbol }}
       </div>
     </div>
 
@@ -74,13 +78,19 @@ const isRedSuit = (suit) => ["H", "D"].includes(suit);
 
 <style scoped>
 .card {
-  width: 120px;
-  height: 168px;
+  width: 100%;
+  max-width: 120px;
+  aspect-ratio: 120/168;
   border: 1px solid #333;
-  border-radius: 8px;
+  border-radius: 4px;
   background-color: white;
   position: relative;
   box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+}
+
+.selected {
+  border: 4px solid limegreen;
+  transform: translateY(-5px);
 }
 
 .card-back {
@@ -100,15 +110,14 @@ const isRedSuit = (suit) => ["H", "D"].includes(suit);
     #2a6ca8
   );
   background-size: 20px 20px;
-  border-radius: 8px;
-  border: 2px solid #333;
+  border-radius: 3px;
 }
 
 .left {
   position: absolute;
   top: 0;
   left: 0;
-  padding: 4px;
+  padding: 2px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -119,7 +128,7 @@ const isRedSuit = (suit) => ["H", "D"].includes(suit);
   position: absolute;
   bottom: 0;
   right: 0;
-  padding: 4px;
+  padding: 2px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -135,32 +144,61 @@ const isRedSuit = (suit) => ["H", "D"].includes(suit);
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 100px;
-  height: 130px;
+  width: 75%;
+  height: 75%;
 }
 
 .rank {
   font-weight: bold;
-  font-size: 20px;
+  font-size: 15px;
   font-family: sans-serif;
   line-height: 1;
 }
 
 .suit {
-  font-size: 18px;
+  font-size: 13px;
   line-height: 1;
 }
 
 .large-suit {
-  font-size: 52px;
+  font-size: 36px;
   line-height: 1;
 }
 
 .face-card-image {
-  width: 95%;
-  height: 95%;
+  width: 70%;
+  height: 70%;
   object-fit: contain;
 }
+
+@media (min-width: 660px) {
+  .card,
+  .card-back {
+    border-radius: 8px;
+  }
+
+  .left,
+  .right {
+    padding: 4px;
+  }
+
+  .rank {
+    font-size: 20px;
+  }
+
+  .suit {
+    font-size: 18px;
+  }
+
+  .large-suit {
+    font-size: 52px;
+  }
+  .face-card-image {
+    width: 90%;
+    height: 90%;
+  }
+}
+
 .red {
   color: #d32f2f;
 }
