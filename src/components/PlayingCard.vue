@@ -78,6 +78,7 @@ const redSuit = computed(() => {
 
 <style scoped>
 .card {
+  box-sizing: border-box;
   width: 100%;
   max-width: 120px;
   aspect-ratio: 120/168;
