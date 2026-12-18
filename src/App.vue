@@ -243,6 +243,77 @@ function playPeggingCard(playerKey, cardId) {
     turn.value = peggingHands.value[opponent].length > 0 ? opponent : playerKey;
   }
 }
+
+// counting the hands after pegging play done
+function scoreShow() {
+  const dlr = dealer.value;
+  const nonDlr = dlr === "player1" ? "player2" : "player1";
+  // reset from old rounds
+  countingResults.value = {
+    nonDealer: null,
+    dealer: null,
+    crib: null,
+  };
+  // score non-dealer's hand; scoreHand() returns total, explanation for the points
+  const nonDealerResult = scoreHand(hands.value[nonDlr], cutCard.value, false);
+  countingResults.value.nonDealer = {
+    player: nonDlr,
+    ...nonDealerResult, // keeps both total and explanation together, e.g., {player:nonDlr, total:2, explanation:["15 for 2"]}
+  };
+  // end game immediately if non-dealer's got enough points
+  if (
+    addPointsToPlayerScore(
+      nonDlr,
+      nonDealerResult.total,
+      `Hand for ${nonDealerResult.total}`,
+    )
+  ) {
+    return;
+  }
+
+  // score dealer's hand (same pattern as non-dealer)
+  const dealerResult = scoreHand(hands.value[dlr], cutCard.value, false);
+  countingResults.value.dealer = {
+    player: dlr,
+    ...dealerResult,
+  };
+  if (
+    addPointsToPlayerScore(
+      dlr,
+      dealerResult.total,
+      `Hand for ${dealerResult.total}`,
+    )
+  ) {
+    return;
+  }
+  // score crib
+  const cribResult = scoreHand(crib.value, cutCard.value, true);
+  countingResults.value.crib = {
+    player: dlr,
+    ...cribResult,
+  };
+  if (
+    addPointsToPlayerScore(
+      dlr,
+      cribResult.total,
+      `Crib for ${cribResult.total}`,
+    )
+  ) {
+    return;
+  }
+  // Don't want to automatically move to the next phase, so players have time to read explanation before moving on
+  // startNextRound() is button handler for when you're ready to move on
+}
+
+function startNextRound() {
+  // if the game's over, move on
+  if (winner.value) {
+    return;
+  }
+  // switch dealer
+  dealer.value = dealer.value === "player1" ? "player2" : "player1";
+  dealRound();
+}
 </script>
 
 <template>

@@ -200,12 +200,12 @@ export function scoreRuns(hand, cutCard) {
 
 export function scoreHand(hand, cutCard, isCrib = false) {
   let total = 0;
-  const breakdown = [];
+  const explanation = [];
 
   const addCategory = (category, points) => {
     if (points > 0) {
       total += points;
-      breakdown.push({ category, points });
+      explanation.push({ category, points });
     }
   };
   addCategory("Nobs", scoreNobs(hand, cutCard));
@@ -217,5 +217,5 @@ export function scoreHand(hand, cutCard, isCrib = false) {
   addCategory("Fifteens", scoreFifteens(hand, cutCard));
   addCategory("Runs", scoreRuns(hand, cutCard));
 
-  return { total, breakdown };
+  return { total, explanation };
 }
