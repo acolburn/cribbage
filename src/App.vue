@@ -11,9 +11,7 @@ import {
   scoreGo,
 } from "./utils/pegging.js";
 
-// const player1Hand = ref([]);
-// const player2Hand = ref([]);
-const deck = ref([]);
+const deck = ref(createDeck());
 const dealer = ref("player1");
 const turn = ref("player1");
 const scores = ref({ player1: 0, player2: 0 });
@@ -28,6 +26,7 @@ const peggingPile = ref([]);
 const peggingCount = ref(0);
 const lastPlayedBy = ref(null);
 const countingResults = ref(null);
+const selectedCardIds = ref({ player1: [], player2: [] });
 
 function startNewGame() {
   // reset game level state
@@ -49,6 +48,7 @@ function dealRound() {
   peggingCount.value = 0;
   lastPlayedBy.value = null;
   countingResults.value = null;
+  selectedCardIds.value = { player1: [], player2: [] };
   // shuffle and deal fresh deck
   // store the new hands
   dealNewHands();
@@ -58,8 +58,8 @@ function dealRound() {
 }
 
 function dealNewHands() {
-  deck.value = createDeck();
-  deck.value = shuffleDeck(deck.value);
+  const newDeck = createDeck();
+  deck.value = shuffleDeck(newDeck);
   const dealt = dealHands(deck.value);
   hands.value = {
     player1: dealt.player1Hand,
@@ -141,10 +141,14 @@ function discardToCrib(playerKey, cardIds) {
     // Switch phase.value to "pegging" and set turn.value to the non-dealer
     phase.value = "pegging";
     turn.value = dealer.value === "player1" ? "player2" : "player1";
+    statusMessage.value =
+      cutCard.value.rank === "J"
+        ? `His Heels for 2! ${turn.value} starts pegging.`
+        : `${turn.value} starts pegging.`;
   }
 }
 
-// Think of peggingPile and peggingCount as the cards played on the table right now as players count up toward 31.
+// peggingPile and peggingCount are the cards played on the table as players count up toward 31.
 // Player 2 plays a card: it leaves peggingHands.player2, joins peggingPile, increases peggingCount, and sets lastPlayedBy to "player2".
 // If that card makes a 15, pair, run, or 31, addPointsToPlayerScore immediately updates scores and checks for 121.
 // Players keep taking turns swapping turn back and forth:
@@ -176,18 +180,16 @@ function playPeggingCard(playerKey, cardId) {
   // push it onto peggingPile
   peggingPile.value.push(removedCard);
   // update peggingCount
-  peggingCount.value = getNextPeggingCount(removedCard, peggingCount.value);
+  peggingCount.value += removedCard.value;
   // set lastPlayedBy = playerKey.
   lastPlayedBy.value = playerKey;
+  statusMessage.value = `${playerKey} played ${removedCard.id}.`;
   // 3. Score the play:
   // Calculate points earned
-  const { points, reason } = scorePeggingPlay(
-    peggingPile.value,
-    peggingCount.value,
-  );
+  const { points, reasons } = scorePeggingPlay(peggingPile.value);
   // If any points were earned, add them to player's score
   if (points > 0) {
-    if (addPointsToPlayerScore(playerKey, points, reason)) {
+    if (addPointsToPlayerScore(playerKey, points, reasons.join(", "))) {
       return; // return if game over
     }
   }
@@ -198,17 +200,18 @@ function playPeggingCard(playerKey, cardId) {
   ) {
     // award point for last card (assuming it's not 31, which was already scored), move to counting phase
     if (peggingCount.value !== 31) {
+      const { points, reasons } = scoreGo(peggingCount.value);
       if (
-        addPointsToPlayerScore(
-          lastPlayedBy.value,
-          scoreGo(false),
-          "Last card for 1!",
-        )
+        addPointsToPlayerScore(lastPlayedBy.value, points, reasons.join(", "))
       ) {
         return;
       }
     }
     phase.value = "counting";
+    scoreShow();
+    if (!winner.value) {
+      statusMessage.value = "Counting complete.";
+    }
     return;
   }
   // 5. Handle turn switching, "31" resets, and "Go":
@@ -228,13 +231,14 @@ function playPeggingCard(playerKey, cardId) {
   // total's not 31; if opponent can't play, and player can, it's player's turn
   else if (hasPlayableCard(peggingHands.value[playerKey], peggingCount.value)) {
     turn.value = playerKey;
-    statusMessage.value = "Opponent says Go";
+    statusMessage.value += " Opponent says Go.";
   }
 
   // finally, if neither player can play, pegging sequence starts again
   else {
+    const { points, reasons } = scoreGo(peggingCount.value);
     if (
-      addPointsToPlayerScore(lastPlayedBy.value, scoreGo(false), "Go for 1!")
+      addPointsToPlayerScore(lastPlayedBy.value, points, reasons.join(", "))
     ) {
       return;
     }
@@ -314,6 +318,33 @@ function startNextRound() {
   dealer.value = dealer.value === "player1" ? "player2" : "player1";
   dealRound();
 }
+
+function cardClick(card, playerKey) {
+  // card.id identifies the card that was clicked,e.g., "KH", "2S"
+  // Clicking selects card for crib (only) during discarding phase & while player's hand still has 6 cards
+  if (phase.value === "discarding" && hands.value[playerKey].length === 6) {
+    // identify the playerKey for the hand the selected cards are from
+    const selectedHand = selectedCardIds.value[playerKey];
+
+    // add (or remove) selected card from selectedCardIds array
+    if (selectedHand.includes(card.id)) {
+      selectedCardIds.value[playerKey] = selectedHand.filter(
+        (id) => id !== card.id,
+      );
+    } else {
+      // don't let them add more than two cards for crib
+      if (selectedHand.length >= 2) return;
+      selectedCardIds.value[playerKey] = [...selectedHand, card.id];
+    }
+  }
+}
+
+function addToCrib(playerKey) {
+  // playerKey is 'player1' or 'player2'
+  discardToCrib(playerKey, selectedCardIds.value[playerKey]);
+  // clearing array also makes button disappear
+  selectedCardIds.value[playerKey] = [];
+}
 </script>
 
 <template>
@@ -323,23 +354,40 @@ function startNextRound() {
     </header>
     <div class="hand">
       <PlayingCard
-        v-for="card in peggingHands.player2"
+        v-for="card in hands.player2"
         :card="card"
         :key="card.id"
+        @click="cardClick(card, 'player2')"
+        :selected="selectedCardIds.player2.includes(card.id)"
       />
     </div>
+    <button
+      v-if="selectedCardIds.player2.length === 2"
+      @click="addToCrib('player2')"
+    >
+      Add to Crib
+    </button>
     <div class="cut-cards">
       <PlayingCard class="cut-card" :card="deck[0]" :faceDown="true" />
-      <PlayingCard class="cut-card" :card="deck[0]" />
+      <PlayingCard v-if="cutCard" class="cut-card" :card="cutCard" />
+      <div v-else class="cut-card cut-card-placeholder"></div>
     </div>
     <div class="hand">
       <PlayingCard
-        v-for="card in peggingHands.player1"
+        v-for="card in hands.player1"
         :card="card"
         :key="card.id"
+        @click="cardClick(card, 'player1')"
+        :selected="selectedCardIds.player1.includes(card.id)"
       />
     </div>
-    <button @click="dealNewHands">Deal New Hand</button>
+    <button
+      v-if="selectedCardIds.player1.length === 2"
+      @click="addToCrib('player1')"
+    >
+      Add to Crib
+    </button>
+    <button @click="startNewGame">Start New Game</button>
   </div>
 </template>
 
@@ -383,8 +431,6 @@ centered, with a small gap between them */
   display: flex;
   /* centers card inside container: */
   justify-content: start;
-  /* centers container itself; important once screen>max-width */
-  /* align-self: center; */
   width: 100%;
   max-width: 720px;
   gap: 8px;
@@ -392,6 +438,16 @@ centered, with a small gap between them */
 
 .cut-cards .cut-card {
   width: calc((100% - 20px) / 6);
+}
+
+.cut-card-placeholder {
+  box-sizing: border-box;
+  max-width: 120px;
+  aspect-ratio: 2.5 / 3.5;
+  border: 2px dashed rgba(245, 231, 184, 0.35);
+  border-radius: 6px;
+  display: grid;
+  place-items: center;
 }
 
 .app-container button {

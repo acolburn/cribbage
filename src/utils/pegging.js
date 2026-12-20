@@ -4,8 +4,7 @@ export function canPlayCard(card, currentCount) {
 }
 
 // if legal, returns currentCount + card.value; if not legal, returns
-// currentCount unchanged (or throws/handles cleanly—returning currentCount
-// unchanged is super safe and predictable).
+// currentCount unchanged
 export function getNextPeggingCount(currentCount, card) {
   if (canPlayCard(card, currentCount)) {
     return currentCount + card.value;
