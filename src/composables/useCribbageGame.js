@@ -25,6 +25,42 @@ export function useCribbageGame() {
   const countingResults = ref(null);
   const deck = ref(createDeck());
 
+  function startNewGame() {
+    // reset game level state
+    scores.value = { player1: 0, player2: 0 };
+    winner.value = null;
+    dealer.value = "player1";
+    // deal new round
+    dealRound();
+  }
+
+  function startNextRound() {
+    if (winner.value) return false;
+
+    dealer.value = dealer.value === "player1" ? "player2" : "player1";
+    dealRound();
+    return true;
+  }
+
+  // Used at the start of every round. Phase switches to "discarding". Dealer previously set to "player1"
+  // (the dealer stays fixed for the whole round). hands.player1 and hands.player2 each hold 6 cards.
+  // crib, cutCard, peggingPile, and peggingCount are all completely empty / 0.
+  function dealRound() {
+    // reset all round specific piles and flags
+    crib.value = [];
+    cutCard.value = null;
+    peggingPile.value = [];
+    peggingCount.value = 0;
+    lastPlayedBy.value = null;
+    countingResults.value = null;
+    // shuffle and deal fresh deck
+    // store the new hands
+    dealNewHands();
+    phase.value = "discarding";
+    turn.value = "player1";
+    statusMessage.value = "Discard 2 cards to the crib";
+  }
+
   function dealNewHands() {
     const newDeck = createDeck();
     deck.value = shuffleDeck(newDeck);
@@ -34,24 +70,6 @@ export function useCribbageGame() {
       player2: dealt.player2Hand,
     };
     deck.value = dealt.remainingDeck;
-  }
-
-  // inputs: playerKey ("player1" or "player2"), points (number), and
-  // reason (a short message like "Fifteen for 2!")
-  function addPointsToPlayerScore(playerKey, points, reason) {
-    if (points <= 0 || winner.value) {
-      return false;
-    }
-    // add points to player score, display message
-    scores.value[playerKey] += points;
-    statusMessage.value = reason;
-    // check whether game is now over
-    if (scores.value[playerKey] >= 121) {
-      winner.value = playerKey;
-      phase.value = "gameOver";
-      return true;
-    }
-    return false;
   }
 
   // input playerKey ("player1" or "player2") and an array of 2 card IDs (cardIds)
@@ -114,71 +132,6 @@ export function useCribbageGame() {
           ? `His Heels for 2! ${turn.value} starts pegging.`
           : `${turn.value} starts pegging.`;
     }
-  }
-
-  // counting the hands after pegging play done
-  function scoreShow() {
-    const dlr = dealer.value;
-    const nonDlr = dlr === "player1" ? "player2" : "player1";
-    // reset from old rounds
-    countingResults.value = {
-      nonDealer: null,
-      dealer: null,
-      crib: null,
-    };
-    // score non-dealer's hand; scoreHand() returns total, explanation for the points
-    const nonDealerResult = scoreHand(
-      hands.value[nonDlr],
-      cutCard.value,
-      false,
-    );
-    countingResults.value.nonDealer = {
-      player: nonDlr,
-      ...nonDealerResult, // keeps both total and explanation together, e.g., {player:nonDlr, total:2, explanation:["15 for 2"]}
-    };
-    // end game immediately if non-dealer's got enough points
-    if (
-      addPointsToPlayerScore(
-        nonDlr,
-        nonDealerResult.total,
-        `Hand for ${nonDealerResult.total}`,
-      )
-    ) {
-      return;
-    }
-
-    // score dealer's hand (same pattern as non-dealer)
-    const dealerResult = scoreHand(hands.value[dlr], cutCard.value, false);
-    countingResults.value.dealer = {
-      player: dlr,
-      ...dealerResult,
-    };
-    if (
-      addPointsToPlayerScore(
-        dlr,
-        dealerResult.total,
-        `Hand for ${dealerResult.total}`,
-      )
-    ) {
-      return;
-    }
-    // score crib
-    const cribResult = scoreHand(crib.value, cutCard.value, true);
-    countingResults.value.crib = {
-      player: dlr,
-      ...cribResult,
-    };
-    if (
-      addPointsToPlayerScore(
-        dlr,
-        cribResult.total,
-        `Crib for ${cribResult.total}`,
-      )
-    ) {
-      return;
-    }
-    // Don't want to automatically move to the next phase, so players have time to read explanation before moving on
-    // startNextRound() is button handler for when you're ready to move on
   }
 
   // peggingPile and peggingCount are the cards played on the table as players count up toward 31.
@@ -287,40 +240,87 @@ export function useCribbageGame() {
     }
   }
 
-  // Used at the start of every round. Phase switches to "discarding". Dealer previously set to "player1"
-  // (the dealer stays fixed for the whole round). hands.player1 and hands.player2 each hold 6 cards.
-  // crib, cutCard, peggingPile, and peggingCount are all completely empty / 0.
-  function dealRound() {
-    // reset all round specific piles and flags
-    crib.value = [];
-    cutCard.value = null;
-    peggingPile.value = [];
-    peggingCount.value = 0;
-    lastPlayedBy.value = null;
-    countingResults.value = null;
-    // shuffle and deal fresh deck
-    // store the new hands
-    dealNewHands();
-    phase.value = "discarding";
-    turn.value = "player1";
-    statusMessage.value = "Discard 2 cards to the crib";
+  // inputs: playerKey ("player1" or "player2"), points (number), and
+  // reason (a short message like "Fifteen for 2!")
+  function addPointsToPlayerScore(playerKey, points, reason) {
+    if (points <= 0 || winner.value) {
+      return false;
+    }
+    // add points to player score, display message
+    scores.value[playerKey] += points;
+    statusMessage.value = reason;
+    // check whether game is now over
+    if (scores.value[playerKey] >= 121) {
+      winner.value = playerKey;
+      phase.value = "gameOver";
+      return true;
+    }
+    return false;
   }
 
-  function startNewGame() {
-    // reset game level state
-    scores.value = { player1: 0, player2: 0 };
-    winner.value = null;
-    dealer.value = "player1";
-    // deal new round
-    dealRound();
-  }
+  // counting the hands after pegging play done
+  function scoreShow() {
+    const dlr = dealer.value;
+    const nonDlr = dlr === "player1" ? "player2" : "player1";
+    // reset from old rounds
+    countingResults.value = {
+      nonDealer: null,
+      dealer: null,
+      crib: null,
+    };
+    // score non-dealer's hand; scoreHand() returns total, explanation for the points
+    const nonDealerResult = scoreHand(
+      hands.value[nonDlr],
+      cutCard.value,
+      false,
+    );
+    countingResults.value.nonDealer = {
+      player: nonDlr,
+      ...nonDealerResult, // keeps both total and explanation together, e.g., {player:nonDlr, total:2, explanation:["15 for 2"]}
+    };
+    // end game immediately if non-dealer's got enough points
+    if (
+      addPointsToPlayerScore(
+        nonDlr,
+        nonDealerResult.total,
+        `Hand for ${nonDealerResult.total}`,
+      )
+    ) {
+      return;
+    }
 
-  function startNextRound() {
-    if (winner.value) return false;
-
-    dealer.value = dealer.value === "player1" ? "player2" : "player1";
-    dealRound();
-    return true;
+    // score dealer's hand (same pattern as non-dealer)
+    const dealerResult = scoreHand(hands.value[dlr], cutCard.value, false);
+    countingResults.value.dealer = {
+      player: dlr,
+      ...dealerResult,
+    };
+    if (
+      addPointsToPlayerScore(
+        dlr,
+        dealerResult.total,
+        `Hand for ${dealerResult.total}`,
+      )
+    ) {
+      return;
+    }
+    // score crib
+    const cribResult = scoreHand(crib.value, cutCard.value, true);
+    countingResults.value.crib = {
+      player: dlr,
+      ...cribResult,
+    };
+    if (
+      addPointsToPlayerScore(
+        dlr,
+        cribResult.total,
+        `Crib for ${cribResult.total}`,
+      )
+    ) {
+      return;
+    }
+    // Don't want to automatically move to the next phase, so players have time to read explanation before moving on
+    // startNextRound() is button handler for when you're ready to move on
   }
 
   return {
@@ -339,13 +339,13 @@ export function useCribbageGame() {
     peggingCount,
     lastPlayedBy,
     countingResults,
-    dealNewHands,
-    addPointsToPlayerScore,
-    discardToCrib,
-    scoreShow,
-    playPeggingCard,
-    dealRound,
     startNewGame,
     startNextRound,
+    dealRound,
+    dealNewHands,
+    discardToCrib,
+    playPeggingCard,
+    addPointsToPlayerScore,
+    scoreShow,
   };
 }
