@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
-import { createRenderer, createSSRApp, ssrContextKey } from "vue";
+import { createRenderer, createSSRApp, ssrContextKey, proxyRefs } from "vue";
 import { renderToString } from "vue/server-renderer";
 import { createServer } from "vite";
 import { createDeck } from "../src/utils/deck.js";
+import { useCribbageGame } from "../src/composables/useCribbageGame.js";
 
 let server;
 let component;
@@ -34,7 +35,7 @@ function game() {
   const app = renderer.createApp({ ...component, render: () => null });
   app.provide(ssrContextKey, {});
   app.mount({});
-  const state = app._instance.setupState;
+  const state = proxyRefs(useCribbageGame());
   state.startNewGame();
   return { app, state };
 }
@@ -42,7 +43,10 @@ function game() {
 function preparePegging(state, player1, player2) {
   state.phase = "pegging";
   state.turn = "player2";
-  state.peggingHands = { player1: cards(...player1), player2: cards(...player2) };
+  state.peggingHands = {
+    player1: cards(...player1),
+    player2: cards(...player2),
+  };
 }
 
 test("initial screen renders the cut-card placeholder without warnings", async () => {
