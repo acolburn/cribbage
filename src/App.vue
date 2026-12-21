@@ -8,6 +8,8 @@ const {
   phase,
   deck,
   hands,
+  crib,
+  dealer,
   cutCard,
   discardToCrib,
   startNewGame,
@@ -72,6 +74,13 @@ function addToCrib(playerKey) {
         @click="cardClick(card, 'player2')"
         :selected="selectedCardIds.player2.includes(card.id)"
       />
+      <!-- Player 2's hand -->
+      <div
+        v-if="crib.length === 4 && dealer === 'player2'"
+        class="crib-marker crib-marker-in-hand"
+      >
+        CRIB
+      </div>
     </div>
     <button
       v-if="selectedCardIds.player2.length === 2"
@@ -83,6 +92,7 @@ function addToCrib(playerKey) {
       <PlayingCard class="cut-card" :card="deck[0]" :faceDown="true" />
       <PlayingCard v-if="cutCard" class="cut-card" :card="cutCard" />
       <div v-else class="cut-card cut-card-placeholder"></div>
+      <div v-if="crib.length === 2" class="crib-marker cut-card">CRIB</div>
     </div>
     <div class="hand">
       <PlayingCard
@@ -92,6 +102,13 @@ function addToCrib(playerKey) {
         @click="cardClick(card, 'player1')"
         :selected="selectedCardIds.player1.includes(card.id)"
       />
+      <!-- Player 1's hand -->
+      <div
+        v-if="crib.length === 4 && dealer === 'player1'"
+        class="crib-marker crib-marker-in-hand"
+      >
+        CRIB
+      </div>
     </div>
     <button
       v-if="selectedCardIds.player1.length === 2"
@@ -160,6 +177,35 @@ centered, with a small gap between them */
   border-radius: 6px;
   display: grid;
   place-items: center;
+}
+
+.crib-marker {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 120px;
+  aspect-ratio: 120 / 168;
+  border: 1px solid #333;
+  border-radius: 4px;
+  display: grid;
+  place-items: center;
+  background: repeating-linear-gradient(
+    45deg,
+    #1a5490 0 10px,
+    #2a6ca8 10px 20px
+  );
+  color: white;
+  font:
+    bold 16px system-ui,
+    sans-serif;
+  text-shadow: 0 1px 3px #000;
+}
+
+.cut-cards .crib-marker {
+  margin-left: 64px;
+}
+
+.crib-marker-in-hand {
+  grid-column: 6;
 }
 
 .app-container button {
