@@ -14,9 +14,9 @@ const suitSymbol = computed(() => {
 
 const faceCardImage = computed(() => {
   const imageMap = {
-    J: "/Jack.webp",
-    Q: "/Queen.webp",
-    K: "/King.webp",
+    J: "/cribbage/Jack.webp",
+    Q: "/cribbage/Queen.webp",
+    K: "/cribbage/King.webp",
   };
   return imageMap[props.card.rank] || "/Jack.webp";
 });
