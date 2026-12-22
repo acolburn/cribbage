@@ -8,12 +8,17 @@ const {
   phase,
   deck,
   hands,
+  peggingHands,
   crib,
   dealer,
   cutCard,
+  peggingPile,
+  peggingCount,
+  statusMessage,
   discardToCrib,
   startNewGame,
   startNextRound,
+  playPeggingCard,
 } = useCribbageGame();
 
 const selectedCardIds = ref({ player1: [], player2: [] });
@@ -34,7 +39,7 @@ function handleStartNextRound() {
 }
 
 function cardClick(card, playerKey) {
-  // card.id identifies the card that was clicked,e.g., "KH", "2S"
+  // card.id identifies the card that was clicked, e.g., "K♥", "2♠"
   // Clicking selects card for crib (only) during discarding phase & while player's hand still has 6 cards
   if (phase.value === "discarding" && hands.value[playerKey].length === 6) {
     // identify the playerKey for the hand the selected cards are from
@@ -50,6 +55,8 @@ function cardClick(card, playerKey) {
       if (selectedHand.length >= 2) return;
       selectedCardIds.value[playerKey] = [...selectedHand, card.id];
     }
+  } else if (phase.value === "pegging") {
+    playPeggingCard(playerKey, card.id);
   }
 }
 
@@ -66,7 +73,18 @@ function addToCrib(playerKey) {
     <header class="topbar">
       <h1>Cribbage</h1>
     </header>
-    <div class="hand">
+    <!-- Player 2's hand -->
+    <!-- One loop for during pegging ... -->
+    <div v-if="phase === 'pegging'" class="hand">
+      <PlayingCard
+        v-for="card in peggingHands.player2"
+        :card="card"
+        :key="card.id"
+        @click="cardClick(card, 'player2')"
+      />
+    </div>
+    <!-- ... And another loop for the rest of the time   -->
+    <div v-else class="hand">
       <PlayingCard
         v-for="card in hands.player2"
         :card="card"
@@ -74,7 +92,6 @@ function addToCrib(playerKey) {
         @click="cardClick(card, 'player2')"
         :selected="selectedCardIds.player2.includes(card.id)"
       />
-      <!-- Player 2's hand -->
       <div
         v-if="crib.length === 4 && dealer === 'player2'"
         class="crib-marker crib-marker-in-hand"
@@ -88,13 +105,42 @@ function addToCrib(playerKey) {
     >
       Add to Crib
     </button>
+    <!-- Center Section  -->
     <div class="cut-cards">
-      <PlayingCard class="cut-card" :card="deck[0]" :faceDown="true" />
+      <!-- Display cut card, facedown before the cut  -->
       <PlayingCard v-if="cutCard" class="cut-card" :card="cutCard" />
-      <div v-else class="cut-card cut-card-placeholder"></div>
+      <PlayingCard v-else class="cut-card" :card="deck[0]" :faceDown="true" />
+      <!-- Display crib marker (after first discard)  -->
       <div v-if="crib.length === 2" class="crib-marker cut-card">CRIB</div>
+      <!-- Display cards and count during pegging  -->
+      <template v-if="phase === 'pegging'">
+        <div class="pegging-pile">
+          <PlayingCard
+            v-for="(card, index) in peggingPile"
+            :key="card.id"
+            :card="card"
+            class="pegging-card"
+            :style="{ gridColumn: `${index + 1}/span 2` }"
+          />
+        </div>
+        <div class="pegging-count">
+          <div>Count: {{ peggingCount }}/31</div>
+          <div>{{ statusMessage }}</div>
+        </div>
+      </template>
     </div>
-    <div class="hand">
+    <!-- Player 1's hand -->
+    <!-- One loop for during pegging ... -->
+    <div v-if="phase === 'pegging'" class="hand">
+      <PlayingCard
+        v-for="card in peggingHands.player1"
+        :card="card"
+        :key="card.id"
+        @click="cardClick(card, 'player1')"
+      />
+    </div>
+    <!-- ... And another for the rest of the time -->
+    <div v-else class="hand">
       <PlayingCard
         v-for="card in hands.player1"
         :card="card"
@@ -102,7 +148,6 @@ function addToCrib(playerKey) {
         @click="cardClick(card, 'player1')"
         :selected="selectedCardIds.player1.includes(card.id)"
       />
-      <!-- Player 1's hand -->
       <div
         v-if="crib.length === 4 && dealer === 'player1'"
         class="crib-marker crib-marker-in-hand"
@@ -206,6 +251,33 @@ centered, with a small gap between them */
 
 .crib-marker-in-hand {
   grid-column: 6;
+}
+
+.pegging-pile {
+  /* expands to fill available space */
+  flex: 1;
+  /* can shrink when screen is narrow */
+  min-width: 0;
+  /* pile itself displayed as grid, ea card gets same space, grows/shrinks with available space  */
+  display: grid;
+  grid-template-columns: repeat(9, minmax(0, 1fr));
+  /* aligns cards at the top  */
+  align-items: start;
+}
+
+.pegging-card {
+  /* keeps every card in same row, even though their columns overlap  */
+  grid-row: 1;
+}
+
+.pegging-count {
+  /* keeps the count from growing or shrinking  */
+  /* pegging-pile fills available space, count ends up near right edge  */
+  flex: none;
+  color: #f5e7b8;
+  font-weight: bold;
+  /* keeps the count on one line  */
+  white-space: nowrap;
 }
 
 .app-container button {

@@ -7,11 +7,6 @@ const props = defineProps({
   selected: { type: Boolean, default: false },
 });
 
-const suitSymbol = computed(() => {
-  const symbols = { H: "♥", D: "♦", C: "♣", S: "♠" };
-  return symbols[props.card.suit] || props.card.suit;
-});
-
 const faceCardImage = computed(() => {
   const imageMap = {
     J: "/cribbage/Jack.webp",
@@ -22,7 +17,7 @@ const faceCardImage = computed(() => {
 });
 
 const redSuit = computed(() => {
-  return ["H", "D"].includes(props.card.suit);
+  return ["♥", "♦"].includes(props.card.suit);
 });
 </script>
 
@@ -34,7 +29,7 @@ const redSuit = computed(() => {
         {{ card.rank }}
       </div>
       <div class="suit" :class="{ red: redSuit }">
-        {{ suitSymbol }}
+        {{ card.suit }}
       </div>
     </div>
     <!-- Center -->
@@ -49,7 +44,7 @@ const redSuit = computed(() => {
         class="large-suit"
         :class="{ red: redSuit }"
       >
-        {{ suitSymbol }}
+        {{ card.suit }}
       </div>
 
       <!-- Face cards (J, Q, K) -->
@@ -67,7 +62,7 @@ const redSuit = computed(() => {
         {{ card.rank }}
       </div>
       <div class="suit" :class="{ red: redSuit }">
-        {{ suitSymbol }}
+        {{ card.suit }}
       </div>
     </div>
 

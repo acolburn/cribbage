@@ -1,5 +1,5 @@
 export function createDeck() {
-  const suits = ["S", "H", "D", "C"];
+  const suits = ["♠", "♥", "♦", "♣"];
   const ranks = [
     "A",
     "2",
