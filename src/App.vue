@@ -15,10 +15,12 @@ const {
   peggingPile,
   peggingCount,
   statusMessage,
+  countingResults,
   discardToCrib,
   startNewGame,
   startNextRound,
   playPeggingCard,
+  scoreShow,
 } = useCribbageGame();
 
 const selectedCardIds = ref({ player1: [], player2: [] });
@@ -124,11 +126,22 @@ function addToCrib(playerKey) {
           />
         </div>
         <div class="pegging-count">
-          <div>Count: {{ peggingCount }}/31</div>
+          <div>Count: {{ peggingCount }}</div>
           <div>{{ statusMessage }}</div>
         </div>
       </template>
     </div>
+    <!-- Status area below pegging area, still center  -->
+    <div v-if="statusMessage.length > 0" class="status-message">
+      {{ statusMessage }}
+    </div>
+    <button
+      v-if="phase === 'counting' && !countingResults"
+      class="score-hands-button"
+      @click="scoreShow()"
+    >
+      Score Hands
+    </button>
     <!-- Player 1's hand -->
     <!-- One loop for during pegging ... -->
     <div v-if="phase === 'pegging'" class="hand">
@@ -276,8 +289,19 @@ centered, with a small gap between them */
   flex: none;
   color: #f5e7b8;
   font-weight: bold;
-  /* keeps the count on one line  */
-  white-space: nowrap;
+  /* allows white space on more than one line  */
+  white-space: pre-line;
+}
+
+.status-message {
+  border: 2px solid #f5e7b8;
+  padding: 1em;
+  border-radius: 4px;
+  text-align: center;
+  color: #f5e7b8;
+  font-weight: bold;
+  /* allows white space on more than one line  */
+  white-space: pre-line;
 }
 
 .app-container button {
@@ -298,5 +322,18 @@ centered, with a small gap between them */
 
 .app-container button:hover {
   filter: brightness(1.05);
+}
+
+.app-container .score-hands-button {
+  align-self: center;
+  min-height: 48px;
+  margin: -8px 0;
+  padding: 11px 36px;
+  border: 2px solid #fff0b3;
+  background: linear-gradient(#ffe9a3, #e6b94f);
+  color: #3a2705;
+  box-shadow:
+    0 4px 8px rgba(0, 0, 0, 0.28),
+    inset 0 1px 0 rgba(255, 255, 255, 0.6);
 }
 </style>

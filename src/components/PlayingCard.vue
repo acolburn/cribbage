@@ -156,15 +156,29 @@ const redSuit = computed(() => {
   line-height: 1;
 }
 
+/* Middle of cards empty on very small screens  */
 .large-suit {
-  font-size: 36px;
+  font-size: 0px;
   line-height: 1;
 }
 
 .face-card-image {
-  width: 70%;
-  height: 70%;
+  width: 0%;
+  height: 0%;
   object-fit: contain;
+}
+
+@media (min-width: 400px) {
+  .large-suit {
+    font-size: 36px;
+    line-height: 1;
+  }
+
+  .face-card-image {
+    width: 70%;
+    height: 70%;
+    object-fit: contain;
+  }
 }
 
 @media (min-width: 660px) {

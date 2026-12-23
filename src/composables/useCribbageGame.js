@@ -58,7 +58,7 @@ export function useCribbageGame() {
     dealNewHands();
     phase.value = "discarding";
     turn.value = "player1";
-    statusMessage.value = "Discard 2 cards to the crib";
+    statusMessage.value = "Discard 2 cards to the crib.";
   }
 
   function dealNewHands() {
@@ -134,19 +134,23 @@ export function useCribbageGame() {
     }
   }
 
-  // peggingPile and peggingCount are the cards played on the table as players count up toward 31.
-  // Player 2 plays a card: it leaves peggingHands.player2, joins peggingPile, increases peggingCount, and sets lastPlayedBy to "player2".
-  // If that card makes a 15, pair, run, or 31, addPointsToPlayerScore immediately updates scores and checks for 121.
+  // * peggingPile and peggingCount are the cards played on the table as players count up toward 31.
+  // * Player 2 plays a card: it leaves peggingHands.player2, joins peggingPile, increases
+  // peggingCount, and sets lastPlayedBy to "player2".
+  // * If that card makes a 15, pair, run, or 31, addPointsToPlayerScore immediately updates
+  // scores and checks for 121.
   // Players keep taking turns swapping turn back and forth:
-  // If the count hits 31 (or neither player can play under 31): peggingCount resets to 0 and peggingPile clears to empty,
-  // and lastPlayedBy gets the Go/last-card point (unless 31 was already scored). Anyone still holding cards in peggingHands starts counting up from 0 again.
-  // If one player can't play but the other still can: statusMessage says "Opponent says Go" and turn stays
-  // with the player who can still play.
-  // When both peggingHands.player1 and peggingHands.player2 are empty (all 8 cards have been played),
+  // * If the count hits 31 (or neither player can play under 31): peggingCount resets
+  // to 0 and peggingPile clears to empty, and lastPlayedBy gets the Go/last-card
+  // point (unless 31 was already scored). Anyone still holding cards in peggingHands
+  // starts counting up from 0 again.
+  // * If one player can't play but the other still can: statusMessage says "Opponent says Go"
+  // and turn stays with the player who can still play.
+  // * When both peggingHands.player1 and peggingHands.player2 are empty (all 8 cards have been played),
   // the last player gets 1 point (if the count wasn't already 31) and phase switches to "counting".
   function playPeggingCard(playerKey, cardId) {
     const messages = [];
-    // 1. Validate the turn and card:
+    // 1. Validate checks:
     // Return early if it's not the pegging phase or it's not the player's turn
     if (phase.value !== "pegging" || playerKey !== turn.value) {
       return;
@@ -179,36 +183,36 @@ export function useCribbageGame() {
     // If any points were earned, add them to player's score
     if (points > 0) {
       if (addPointsToPlayerScore(playerKey, points, reasons.join(", "))) {
-        statusMessage.value = messages.join(" ");
+        statusMessage.value = messages.join("\n");
         return; // return if game over
       }
     }
-    // 4. If all 8 cards have been played (End of Pegging):
+    // 4. If all 8 cards have been played (pegging's done):
     if (
       peggingHands.value.player1.length === 0 &&
       peggingHands.value.player2.length === 0
     ) {
-      // award point for last card (assuming it's not 31, which was already scored), move to counting phase
+      // award point for last card (assuming it's not 31, which was already scored)
       if (peggingCount.value !== 31) {
         const { points, reasons } = scoreGo(peggingCount.value);
-        if (reasons.length > 0) messages.push(...reasons);
+        // if (reasons.length > 0) messages.push(...reasons);
+        messages.push("1 for last card.");
         if (
+          // game over; addPointsToPlayerScore() returns true if game over
           addPointsToPlayerScore(lastPlayedBy.value, points, reasons.join(", "))
         ) {
-          statusMessage.value = messages.join(" ");
+          messages.push("Game over!");
+          statusMessage.value = messages.join("\n");
           return;
         }
       }
+      // game's not over; move on to counting phase
       phase.value = "counting";
-      scoreShow();
-      if (!winner.value) {
-        // statusMessage.value = "Counting complete.";
-        messages.push("Counting complete.");
-      }
-      statusMessage.value = messages.join(" ");
+      messages.push("Ready to count hands.");
+      statusMessage.value = messages.join("\n");
       return;
     }
-    // 5. Handle turn switching, "31" resets, and "Go":
+    // 5. If pegging is NOT done, need to handle turn switching, "31" resets, and "Go":
     const opponent = playerKey === "player1" ? "player2" : "player1";
     // if total's 31
     if (peggingCount.value === 31) {
@@ -219,13 +223,13 @@ export function useCribbageGame() {
       turn.value =
         peggingHands.value[opponent].length > 0 ? opponent : playerKey;
     }
-    //total's not 31; if opponent can play, it's their turn
+    //if total's not 31 & opponent can play, it's their turn
     else if (
       hasPlayableCard(peggingHands.value[opponent], peggingCount.value)
     ) {
       turn.value = opponent;
     }
-    // total's not 31; if opponent can't play, and player can, it's player's turn
+    // if total's not 31 &  opponent can NOT play, and player can, it's player's turn
     else if (
       hasPlayableCard(peggingHands.value[playerKey], peggingCount.value)
     ) {
@@ -242,7 +246,7 @@ export function useCribbageGame() {
       if (
         addPointsToPlayerScore(lastPlayedBy.value, points, reasons.join(", "))
       ) {
-        statusMessage.value = messages.join(" ");
+        statusMessage.value = messages.join("\n");
         return;
       }
       peggingCount.value = 0;
@@ -250,7 +254,8 @@ export function useCribbageGame() {
       turn.value =
         peggingHands.value[opponent].length > 0 ? opponent : playerKey;
     }
-    statusMessage.value = messages.join(" ");
+    // Display the status message
+    statusMessage.value = messages.join("\n");
   }
 
   // inputs: playerKey ("player1" or "player2"), points (number), and
@@ -273,6 +278,8 @@ export function useCribbageGame() {
 
   // counting the hands after pegging play done
   function scoreShow() {
+    // clear old status messages
+    statusMessage.value = "";
     const dlr = dealer.value;
     const nonDlr = dlr === "player1" ? "player2" : "player1";
     // reset from old rounds
@@ -299,7 +306,7 @@ export function useCribbageGame() {
         `Hand for ${nonDealerResult.total}`,
       )
     ) {
-      statusMessage.value = `Hand for ${nonDealerResult.total}`;
+      statusMessage.value = `Hand for ${nonDealerResult.total}.`;
       return;
     }
 
@@ -316,7 +323,7 @@ export function useCribbageGame() {
         `Hand for ${dealerResult.total}`,
       )
     ) {
-      statusMessage.value = `Hand for ${dealerResult.total}`;
+      statusMessage.value = `Hand for ${dealerResult.total}.`;
       return;
     }
     // score crib
@@ -332,7 +339,7 @@ export function useCribbageGame() {
         `Crib for ${cribResult.total}`,
       )
     ) {
-      statusMessage.value = `Hand for ${cribResult.total}`;
+      statusMessage.value = `Hand for ${cribResult.total}.`;
       return;
     }
     // Don't want to automatically move to the next phase, so players have time to read explanation before moving on
