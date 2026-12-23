@@ -127,7 +127,6 @@ function addToCrib(playerKey) {
         </div>
         <div class="pegging-count">
           <div>Count: {{ peggingCount }}</div>
-          <div>{{ statusMessage }}</div>
         </div>
       </template>
     </div>
